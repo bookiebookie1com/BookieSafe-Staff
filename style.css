@@ -3,7 +3,6 @@
   --gold: #d6ad55;
   --black: #101010;
   --dark: #181818;
-  --card: #202020;
   --white: #ffffff;
   --muted: #999999;
   --border: #303030;
@@ -85,7 +84,7 @@ label {
 
 input {
   width: 100%;
-  padding: 15px;
+  padding: 13px;
   border: 1px solid #444;
   background: #252525;
   color: white;
@@ -107,21 +106,22 @@ button {
   border-radius: 7px;
 }
 
+button:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
 #loginButton {
   width: 100%;
   margin-top: 25px;
   padding: 15px;
 }
 
-button:disabled {
-  opacity: .6;
-  cursor: wait;
-}
-
 .message {
   margin-top: 15px;
   font-size: 13px;
-  color: #d6ad55;
+  color: #a47720;
+  overflow-wrap: anywhere;
 }
 
 .login-footer {
@@ -229,6 +229,7 @@ button:disabled {
 
 section {
   margin-bottom: 35px;
+  scroll-margin-top: 20px;
 }
 
 section h2 {
@@ -267,6 +268,43 @@ section h2 {
   border-radius: 12px;
 }
 
+.booking-form {
+  margin-top: 20px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 18px;
+}
+
+.form-grid input {
+  background: #fff;
+  color: #222;
+  border: 1px solid #ddd;
+}
+
+.form-grid input:focus {
+  border-color: var(--gold);
+}
+
+.form-grid input:disabled {
+  background: #eee;
+  color: #555;
+}
+
+#saveBookingButton {
+  margin-top: 22px;
+  width: 100%;
+}
+
+.search-input {
+  background: white;
+  color: #222;
+  border: 1px solid #ddd;
+  margin-top: 20px;
+}
+
 .table-wrapper {
   overflow-x: auto;
   margin-top: 20px;
@@ -275,7 +313,7 @@ section h2 {
 table {
   width: 100%;
   border-collapse: collapse;
-  min-width: 850px;
+  min-width: 1150px;
   font-size: 12px;
 }
 
@@ -324,6 +362,18 @@ th {
   max-width: 125px;
 }
 
+.code-value {
+  font-weight: bold;
+  color: #8a641c;
+  white-space: nowrap;
+}
+
+.copy-button {
+  padding: 7px 10px;
+  font-size: 11px;
+  margin-top: 5px;
+}
+
 footer {
   text-align: center;
   color: #888;
@@ -365,7 +415,11 @@ footer {
   }
 }
 
-@media(max-width: 400px) {
+@media(max-width: 500px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
   .stats-grid {
     gap: 9px;
   }
