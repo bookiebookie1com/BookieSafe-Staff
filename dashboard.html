@@ -1,0 +1,123 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bookiesafe Staff Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body data-page="dashboard">
+
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="brand-icon">B</div>
+      <div>
+        <strong>BOOKIESAFE</strong>
+        <small>STAFF PORTAL</small>
+      </div>
+    </div>
+
+    <nav>
+      <a href="#overview" class="active">▦ Overview</a>
+      <a href="#bookings">▤ Bookings</a>
+      <a href="#hotels">⌂ Hotels</a>
+      <a href="#staff" id="staffLink" hidden>♙ Staff accounts</a>
+    </nav>
+
+    <button id="logoutButton" class="logout-button">
+      Sign Out
+    </button>
+  </aside>
+
+  <main class="main-content">
+    <header class="topbar">
+      <div>
+        <h2>Dashboard</h2>
+        <p>Manage your reservations and operations.</p>
+      </div>
+      <div class="user-info">
+        <span id="userRole">Staff</span>
+        <div class="avatar">B</div>
+      </div>
+    </header>
+
+    <section id="overview">
+      <h2>Overview</h2>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <span>Total bookings</span>
+          <strong id="totalBookings">0</strong>
+        </div>
+
+        <div class="stat-card">
+          <span>Pending</span>
+          <strong id="pendingBookings">0</strong>
+        </div>
+
+        <div class="stat-card">
+          <span>Confirmed</span>
+          <strong id="confirmedBookings">0</strong>
+        </div>
+
+        <div class="stat-card">
+          <span>Service revenue</span>
+          <strong id="revenue">₦0</strong>
+        </div>
+      </div>
+    </section>
+
+    <section id="bookings" class="booking-section">
+      <div class="section-heading">
+        <div>
+          <h2>Booking requests</h2>
+          <p>Review and process customer reservations.</p>
+        </div>
+        <button id="refreshBookings">Refresh</button>
+      </div>
+
+      <div id="bookingMessage" class="message"></div>
+
+      <div class="table-wrapper">
+        <table>
+          <thead>
+            <tr>
+              <th>Customer</th>
+              <th>Hotel</th>
+              <th>Room</th>
+              <th>Check-in</th>
+              <th>Check-out</th>
+              <th>Guests</th>
+              <th>Charge</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+          <tbody id="bookingTable">
+            <tr>
+              <td colspan="9">Loading bookings...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="hotels">
+      <h2>Hotel management</h2>
+      <p>Hotel and room management will be added in the next development stage.</p>
+    </section>
+
+    <section id="staff" hidden>
+      <h2>Staff management</h2>
+      <p>Administrator-only staff management will be activated after we configure secure account creation.</p>
+    </section>
+
+    <footer>
+      © 2026 Bookiesafe. Staff Management Portal.
+    </footer>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
