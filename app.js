@@ -1,19 +1,14 @@
 
-import { createClient } from
-  "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
-const SUPABASE_URL =
-  "https://wxpjsjbzblqggizzoyrg.supabase.co";
+const SUPABASE_URL = "https://wxpjsjbzblqggizzoyrg.supabase.co";
+const SUPABASE_KEY = "sb_publishable_kjBse2VPl-vn78kUKCa5UA_qafrFQ3g";
 
-const SUPABASE_KEY =
-  "sb_publishable_kjBse2VPl-vn78kUKCa5UA_qafrFQ3g";
+const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
-const supabase = createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
+let allBookings = [];
 
-// LOGIN PAGE
+// LOGIN
 const loginForm = document.getElementById("loginForm");
 
 if (loginForm) {
@@ -27,31 +22,26 @@ if (loginForm) {
     button.textContent = "Signing in...";
     message.textContent = "";
 
-    const email = document.getElementById("email").value.trim();
-    const password = document.getElementById("password").value;
-
     try {
-      const { data, error } =
-        await supabase.auth.signInWithPassword({
-          email,
-          password
-        });
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email,
+        password
+      });
 
       if (error) throw error;
 
-      const { data: profile, error: profileError } =
-        await supabase
-          .from("profiles")
-          .select("full_name, role")
-          .eq("id", data.user.id)
-          .single();
+      const { data: profile, error: profileError } = await supabase
+        .from("profiles")
+        .select("full_name, role")
+        .eq("id", data.user.id)
+        .single();
 
-      if (profileError || !profile ||
-          !["admin", "staff"].includes(profile.role)) {
+      if (profileError || !profile || !["admin", "staff"].includes(profile.role)) {
         await supabase.auth.signOut();
-        throw new Error(
-          "Your account does not have authorized staff access."
-        );
+        throw new Error("Your account does not have authorized staff access.");
       }
 
       window.location.href = "dashboard.html";
@@ -64,15 +54,13 @@ if (loginForm) {
   });
 }
 
-// DASHBOARD PAGE
+// DASHBOARD
 if (document.body.dataset.page === "dashboard") {
   initializeDashboard();
 }
 
 async function initializeDashboard() {
-  const { data: sessionData } =
-    await supabase.auth.getSession();
-
+  const { data: sessionData } = await supabase.auth.getSession();
   const user = sessionData.session?.user;
 
   if (!user) {
@@ -80,15 +68,13 @@ async function initializeDashboard() {
     return;
   }
 
-  const { data: profile, error } =
-    await supabase
-      .from("profiles")
-      .select("full_name, role")
-      .eq("id", user.id)
-      .single();
+  const { data: profile, error } = await supabase
+    .from("profiles")
+    .select("full_name, role")
+    .eq("id", user.id)
+    .single();
 
-  if (error || !profile ||
-      !["admin", "staff"].includes(profile.role)) {
+  if (error || !profile || !["admin", "staff"].includes(profile.role)) {
     await supabase.auth.signOut();
     window.location.href = "index.html";
     return;
@@ -102,16 +88,84 @@ async function initializeDashboard() {
     document.getElementById("staff").hidden = false;
   }
 
-  await loadBookings();
+  document.getElementById("bookingForm")
+    .addEventListener("submit", saveBooking);
 
   document.getElementById("refreshBookings")
     .addEventListener("click", loadBookings);
+
+  document.getElementById("bookingSearch")
+    .addEventListener("input", renderBookings);
 
   document.getElementById("logoutButton")
     .addEventListener("click", async () => {
       await supabase.auth.signOut();
       window.location.href = "index.html";
     });
+
+  await loadBookings();
+}
+
+// SAVE BOOKING
+async function saveBooking(e) {
+  e.preventDefault();
+
+  const button = document.getElementById("saveBookingButton");
+  const message = document.getElementById("formMessage");
+
+  const checkIn = document.getElementById("checkIn").value;
+  const checkOut = document.getElementById("checkOut").value;
+
+  if (checkOut <= checkIn) {
+    message.textContent = "Check-out must be after check-in.";
+    return;
+  }
+
+  const booking = {
+    customer_name: document.getElementById("customerName").value.trim(),
+    customer_phone: document.getElementById("customerPhone").value.trim(),
+    hotel_name_manual: document.getElementById("hotelName").value.trim(),
+    room_category_manual: document.getElementById("roomCategory").value.trim(),
+    check_in: checkIn,
+    check_out: checkOut,
+    guests: Number(document.getElementById("guests").value),
+    service_charge: 3000,
+    status: "pending"
+  };
+
+  if (
+    !booking.customer_name ||
+    !booking.customer_phone ||
+    !booking.hotel_name_manual ||
+    !booking.room_category_manual ||
+    !booking.guests ||
+    booking.guests < 1
+  ) {
+    message.textContent = "Please complete all required fields.";
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = "Saving booking...";
+  message.textContent = "";
+
+  const { error } = await supabase
+    .from("bookings")
+    .insert(booking);
+
+  button.disabled = false;
+  button.textContent = "Save Booking";
+
+  if (error) {
+    message.textContent = "Could not save booking: " + error.message;
+    return;
+  }
+
+  document.getElementById("bookingForm").reset();
+  document.getElementById("guests").value = "1";
+
+  message.textContent = "Booking saved successfully!";
+  await loadBookings();
 }
 
 // LOAD BOOKINGS
@@ -119,101 +173,236 @@ async function loadBookings() {
   const table = document.getElementById("bookingTable");
   const message = document.getElementById("bookingMessage");
 
-  table.innerHTML =
-    '<tr><td colspan="9">Loading reservations...</td></tr>';
+  table.innerHTML = '<tr><td colspan="10">Loading bookings...</td></tr>';
+  message.textContent = "";
 
-  const { data: bookings, error } = await supabase
+  const { data, error } = await supabase
     .from("bookings")
-    .select("*, hotels(name), rooms(category)")
+    .select("*")
     .order("created_at", { ascending: false });
 
   if (error) {
-    table.innerHTML =
-      '<tr><td colspan="9">Unable to load bookings.</td></tr>';
+    table.innerHTML = '<tr><td colspan="10">Unable to load bookings.</td></tr>';
     message.textContent = error.message;
     return;
   }
 
-  const rows = bookings || [];
+  const { data: codes, error: codeError } = await supabase
+    .from("booking_codes")
+    .select("booking_id, confirmation_code");
 
-  document.getElementById("totalBookings").textContent =
-    rows.length;
+  if (codeError) {
+    message.textContent = "Could not load confirmation codes: " + codeError.message;
+    return;
+  }
+
+  const codeMap = {};
+
+  (codes || []).forEach(item => {
+    codeMap[item.booking_id] = item.confirmation_code;
+  });
+
+  allBookings = (data || []).map(booking => ({
+    ...booking,
+    confirmation_code: codeMap[booking.id] || ""
+  }));
+
+  document.getElementById("totalBookings").textContent = allBookings.length;
 
   document.getElementById("pendingBookings").textContent =
-    rows.filter(b => b.status === "pending").length;
+    allBookings.filter(b => b.status === "pending").length;
 
   document.getElementById("confirmedBookings").textContent =
-    rows.filter(b => b.status === "confirmed").length;
+    allBookings.filter(b => b.status === "confirmed").length;
 
-  const revenue = rows
+  const revenue = allBookings
     .filter(b => b.status === "confirmed")
     .reduce((sum, b) => sum + Number(b.service_charge || 0), 0);
 
   document.getElementById("revenue").textContent =
     "₦" + revenue.toLocaleString("en-NG");
 
+  renderBookings();
+}
+
+// DISPLAY AND SEARCH BOOKINGS
+function renderBookings() {
+  const table = document.getElementById("bookingTable");
+
+  const search = document.getElementById("bookingSearch")
+    .value.trim().toLowerCase();
+
+  const rows = allBookings.filter(b => {
+    const searchable = [
+      b.customer_name,
+      b.customer_phone,
+      b.hotel_name_manual,
+      b.room_category_manual,
+      b.confirmation_code
+    ].join(" ").toLowerCase();
+
+    return searchable.includes(search);
+  });
+
   if (!rows.length) {
-    table.innerHTML =
-      '<tr><td colspan="9">No booking requests yet.</td></tr>';
+    table.innerHTML = '<tr><td colspan="10">No matching bookings found.</td></tr>';
     return;
   }
 
   table.innerHTML = rows.map(b => `
     <tr>
       <td>${escapeHTML(b.customer_name)}</td>
-      <td>${escapeHTML(b.hotels?.name || "Not assigned")}</td>
-      <td>${escapeHTML(b.rooms?.category || "Not assigned")}</td>
+      <td>${escapeHTML(b.customer_phone)}</td>
+      <td>${escapeHTML(b.hotel_name_manual || "Not assigned")}</td>
+      <td>${escapeHTML(b.room_category_manual || "Not assigned")}</td>
       <td>${escapeHTML(b.check_in)}</td>
       <td>${escapeHTML(b.check_out)}</td>
       <td>${Number(b.guests)}</td>
       <td>₦${Number(b.service_charge).toLocaleString("en-NG")}</td>
       <td>
-        <span class="status ${b.status}">
-          ${escapeHTML(b.status)}
-        </span>
+        <select class="status-select action-select"
+          data-id="${escapeHTML(b.id)}"
+          data-status="${escapeHTML(b.status)}">
+          <option value="pending" ${b.status === "pending" ? "selected" : ""}>Pending</option>
+          <option value="processing" ${b.status === "processing" ? "selected" : ""}>Processing</option>
+          <option value="confirmed" ${b.status === "confirmed" ? "selected" : ""}>Confirmed</option>
+          <option value="cancelled" ${b.status === "cancelled" ? "selected" : ""}>Cancelled</option>
+        </select>
       </td>
       <td>
-        <select class="action-select"
-          data-id="${b.id}"
-          data-status="${b.status}">
-          <option value="">Change status</option>
-          <option value="pending">Pending</option>
-          <option value="processing">Processing</option>
-          <option value="confirmed">Confirmed</option>
-          <option value="cancelled">Cancelled</option>
-        </select>
+        ${
+          b.confirmation_code
+            ? `<span class="code-value">${escapeHTML(b.confirmation_code)}</span>
+               <br><button class="copy-button" data-id="${escapeHTML(b.id)}">Copy message</button>`
+            : "Not generated"
+        }
       </td>
     </tr>
   `).join("");
 
   table.querySelectorAll(".action-select").forEach(select => {
-    select.addEventListener("change", async () => {
-      const id = select.dataset.id;
-      const status = select.value;
-      const previousStatus = select.dataset.status;
+    select.addEventListener("change", updateBookingStatus);
+  });
 
-      if (!status || status === previousStatus) return;
+  table.querySelectorAll(".copy-button").forEach(button => {
+    button.addEventListener("click", async () => {
+      const booking = allBookings.find(b => b.id === button.dataset.id);
 
-      select.disabled = true;
+      if (!booking) return;
 
-      const { error } = await supabase
-        .from("bookings")
-        .update({ status })
-        .eq("id", id);
+      const text =
+        `Hello ${booking.customer_name}, your Bookiesafe reservation at ` +
+        `${booking.hotel_name_manual} is confirmed. ` +
+        `Your booking confirmation code is ${booking.confirmation_code}.`;
 
-      if (error) {
-        message.textContent = "Update failed: " + error.message;
-        select.value = "";
-        select.disabled = false;
-        return;
+      try {
+        await navigator.clipboard.writeText(text);
+        document.getElementById("bookingMessage").textContent =
+          "Confirmation message copied. You can now paste it into WhatsApp.";
+      } catch {
+        document.getElementById("bookingMessage").textContent =
+          "Copy failed. Please copy the confirmation code manually.";
       }
-
-      message.textContent = "Booking status updated.";
-      await loadBookings();
     });
   });
 }
 
+// UPDATE BOOKING STATUS
+async function updateBookingStatus(e) {
+  const select = e.target;
+  const id = select.dataset.id;
+  const status = select.value;
+  const previousStatus = select.dataset.status;
+  const message = document.getElementById("bookingMessage");
+
+  if (!status || status === previousStatus) return;
+
+  const booking = allBookings.find(b => b.id === id);
+  if (!booking) return;
+
+  if (status === "confirmed" &&
+      !confirm("Has the hotel confirmed this reservation?")) {
+    select.value = previousStatus;
+    return;
+  }
+
+  select.disabled = true;
+
+  const { error } = await supabase
+    .from("bookings")
+    .update({ status })
+    .eq("id", id);
+
+  if (error) {
+    message.textContent = "Status update failed: " + error.message;
+    select.value = previousStatus;
+    select.disabled = false;
+    return;
+  }
+
+  if (status === "confirmed" && !booking.confirmation_code) {
+    const result = await createConfirmationCode(id);
+
+    if (result.error) {
+      message.textContent =
+        "Booking confirmed, but code creation failed: " + result.error.message;
+      await loadBookings();
+      return;
+    }
+  }
+
+  message.textContent = status === "confirmed"
+    ? "Reservation confirmed and confirmation code generated."
+    : "Booking status updated.";
+
+  await loadBookings();
+}
+
+// GENERATE UNIQUE BOOKING CODE
+async function createConfirmationCode(bookingId) {
+  const { data: existing, error: existingError } = await supabase
+    .from("booking_codes")
+    .select("confirmation_code")
+    .eq("booking_id", bookingId)
+    .maybeSingle();
+
+  if (existingError) return { error: existingError };
+  if (existing) return { data: existing };
+
+  const characters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const random = new Uint32Array(8);
+    crypto.getRandomValues(random);
+
+    const part = Array.from(random)
+      .map(n => characters[n % characters.length])
+      .join("");
+
+    const code = "BS-" + part;
+
+    const { data, error } = await supabase
+      .from("booking_codes")
+      .insert({
+        booking_id: bookingId,
+        confirmation_code: code
+      })
+      .select()
+      .single();
+
+    if (!error) return { data };
+
+    if (error.code !== "23505") {
+      return { error };
+    }
+  }
+
+  return {
+    error: { message: "Could not create a unique code. Please try again." }
+  };
+}
+
+// SAFE HTML DISPLAY
 function escapeHTML(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({
     "&": "&amp;",
@@ -222,4 +411,4 @@ function escapeHTML(value) {
     '"': "&quot;",
     "'": "&#39;"
   })[char]);
-}
+      }
