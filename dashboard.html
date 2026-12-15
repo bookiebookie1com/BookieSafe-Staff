@@ -21,20 +21,19 @@
     <nav>
       <a href="#overview" class="active">▦ Overview</a>
       <a href="#bookings">▤ Bookings</a>
+      <a href="#registerBooking">＋ New Booking</a>
       <a href="#hotels">⌂ Hotels</a>
       <a href="#staff" id="staffLink" hidden>♙ Staff accounts</a>
     </nav>
 
-    <button id="logoutButton" class="logout-button">
-      Sign Out
-    </button>
+    <button id="logoutButton" class="logout-button">Sign Out</button>
   </aside>
 
   <main class="main-content">
     <header class="topbar">
       <div>
         <h2>Dashboard</h2>
-        <p>Manage your reservations and operations.</p>
+        <p>Manage Bookiesafe reservations and confirmation codes.</p>
       </div>
       <div class="user-info">
         <span id="userRole">Staff</span>
@@ -44,23 +43,19 @@
 
     <section id="overview">
       <h2>Overview</h2>
-
       <div class="stats-grid">
         <div class="stat-card">
           <span>Total bookings</span>
           <strong id="totalBookings">0</strong>
         </div>
-
         <div class="stat-card">
           <span>Pending</span>
           <strong id="pendingBookings">0</strong>
         </div>
-
         <div class="stat-card">
           <span>Confirmed</span>
           <strong id="confirmedBookings">0</strong>
         </div>
-
         <div class="stat-card">
           <span>Service revenue</span>
           <strong id="revenue">₦0</strong>
@@ -68,14 +63,78 @@
       </div>
     </section>
 
+    <section id="registerBooking" class="booking-section">
+      <div class="section-heading">
+        <div>
+          <h2>Register WhatsApp Booking</h2>
+          <p>Enter reservation details received from the customer.</p>
+        </div>
+      </div>
+
+      <form id="bookingForm" class="booking-form">
+        <div class="form-grid">
+          <div>
+            <label for="customerName">Customer full name</label>
+            <input id="customerName" required maxlength="100">
+          </div>
+
+          <div>
+            <label for="customerPhone">WhatsApp number</label>
+            <input id="customerPhone" type="tel"
+              placeholder="e.g. 08012345678" required maxlength="25">
+          </div>
+
+          <div>
+            <label for="hotelName">Hotel name</label>
+            <input id="hotelName" required maxlength="150">
+          </div>
+
+          <div>
+            <label for="roomCategory">Room category</label>
+            <input id="roomCategory" required maxlength="100"
+              placeholder="e.g. Standard, Deluxe, Executive">
+          </div>
+
+          <div>
+            <label for="checkIn">Check-in date</label>
+            <input id="checkIn" type="date" required>
+          </div>
+
+          <div>
+            <label for="checkOut">Check-out date</label>
+            <input id="checkOut" type="date" required>
+          </div>
+
+          <div>
+            <label for="guests">Number of guests</label>
+            <input id="guests" type="number" min="1" max="30"
+              value="1" required>
+          </div>
+
+          <div>
+            <label for="serviceCharge">Booking service charge</label>
+            <input id="serviceCharge" value="₦3,000" disabled>
+          </div>
+        </div>
+
+        <button id="saveBookingButton" type="submit">
+          Save Booking
+        </button>
+        <p id="formMessage" class="message"></p>
+      </form>
+    </section>
+
     <section id="bookings" class="booking-section">
       <div class="section-heading">
         <div>
-          <h2>Booking requests</h2>
-          <p>Review and process customer reservations.</p>
+          <h2>Booking Records</h2>
+          <p>Manage reservations and generate confirmation codes.</p>
         </div>
-        <button id="refreshBookings">Refresh</button>
+        <button id="refreshBookings" type="button">Refresh</button>
       </div>
+
+      <input id="bookingSearch" class="search-input"
+        placeholder="Search customer, phone, hotel or booking code...">
 
       <div id="bookingMessage" class="message"></div>
 
@@ -84,6 +143,7 @@
           <thead>
             <tr>
               <th>Customer</th>
+              <th>WhatsApp</th>
               <th>Hotel</th>
               <th>Room</th>
               <th>Check-in</th>
@@ -91,31 +151,28 @@
               <th>Guests</th>
               <th>Charge</th>
               <th>Status</th>
+              <th>Confirmation code</th>
               <th>Action</th>
             </tr>
           </thead>
           <tbody id="bookingTable">
-            <tr>
-              <td colspan="9">Loading bookings...</td>
-            </tr>
+            <tr><td colspan="11">Loading bookings...</td></tr>
           </tbody>
         </table>
       </div>
     </section>
 
     <section id="hotels">
-      <h2>Hotel management</h2>
-      <p>Hotel and room management will be added in the next development stage.</p>
+      <h2>Hotel Management</h2>
+      <p>Hotel management tools will be added in a later stage.</p>
     </section>
 
     <section id="staff" hidden>
-      <h2>Staff management</h2>
-      <p>Administrator-only staff management will be activated after we configure secure account creation.</p>
+      <h2>Staff Management</h2>
+      <p>Administrator-only staff account management will be activated separately.</p>
     </section>
 
-    <footer>
-      © 2026 Bookiesafe. Staff Management Portal.
-    </footer>
+    <footer>© 2026 Bookiesafe. Staff Management Portal.</footer>
   </main>
 
   <script type="module" src="app.js"></script>
