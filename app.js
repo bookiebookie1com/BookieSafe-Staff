@@ -125,6 +125,7 @@ async function saveBooking(e) {
     customer_name: document.getElementById("customerName").value.trim(),
     customer_phone: document.getElementById("customerPhone").value.trim(),
     hotel_name_manual: document.getElementById("hotelName").value.trim(),
+    hotel_address_manual: document.getElementById("hotelAddress").value.trim(),
     room_category_manual: document.getElementById("roomCategory").value.trim(),
     check_in: checkIn,
     check_out: checkOut,
@@ -137,6 +138,7 @@ async function saveBooking(e) {
     !booking.customer_name ||
     !booking.customer_phone ||
     !booking.hotel_name_manual ||
+    !booking.hotel_address_manual ||
     !booking.room_category_manual ||
     !booking.guests ||
     booking.guests < 1
@@ -237,6 +239,7 @@ function renderBookings() {
       b.customer_name,
       b.customer_phone,
       b.hotel_name_manual,
+      b.hotel_address_manual,
       b.room_category_manual,
       b.confirmation_code
     ].join(" ").toLowerCase();
@@ -273,7 +276,10 @@ function renderBookings() {
         ${
           b.confirmation_code
             ? `<span class="code-value">${escapeHTML(b.confirmation_code)}</span>
-               <br><button class="copy-button" data-id="${escapeHTML(b.id)}">Copy message</button>`
+               <br>
+               <button class="copy-button" data-id="${escapeHTML(b.id)}">
+                 Copy message
+               </button>`
             : "Not generated"
         }
       </td>
@@ -290,21 +296,50 @@ function renderBookings() {
 
       if (!booking) return;
 
-      const text =
-        `Hello ${booking.customer_name}, your Bookiesafe reservation at ` +
-        `${booking.hotel_name_manual} is confirmed. ` +
-        `Your booking confirmation code is ${booking.confirmation_code}.`;
+      const message = createCustomerMessage(booking);
 
       try {
-        await navigator.clipboard.writeText(text);
+        await navigator.clipboard.writeText(message);
+
         document.getElementById("bookingMessage").textContent =
-          "Confirmation message copied. You can now paste it into WhatsApp.";
+          "Complete confirmation message copied. Paste it into WhatsApp.";
+
       } catch {
         document.getElementById("bookingMessage").textContent =
           "Copy failed. Please copy the confirmation code manually.";
       }
     });
   });
+}
+
+// CUSTOMER WHATSAPP CONFIRMATION MESSAGE
+function createCustomerMessage(booking) {
+  return `Hello ${booking.customer_name},
+
+Your Bookiesafe reservation is confirmed!
+
+HOTEL DETAILS
+Hotel Name: ${booking.hotel_name_manual}
+Hotel Address: ${booking.hotel_address_manual}
+Room Category: ${booking.room_category_manual}
+
+BOOKING DETAILS
+Check-in: ${booking.check_in}
+Check-out: ${booking.check_out}
+Number of Guests: ${booking.guests}
+
+BOOKING CONFIRMATION CODE
+${booking.confirmation_code}
+
+IMPORTANT PAYMENT NOTICE
+
+Payment for your accommodation will be made directly to the hotel upon arrival (check-in).
+
+You are not required to pay the hotel accommodation fee in advance through Bookiesafe.
+
+Please present your booking confirmation code at the hotel reception.
+
+Thank you for choosing Bookiesafe!`;
 }
 
 // UPDATE BOOKING STATUS
@@ -320,8 +355,10 @@ async function updateBookingStatus(e) {
   const booking = allBookings.find(b => b.id === id);
   if (!booking) return;
 
-  if (status === "confirmed" &&
-      !confirm("Has the hotel confirmed this reservation?")) {
+  if (
+    status === "confirmed" &&
+    !confirm("Has the hotel confirmed this reservation?")
+  ) {
     select.value = previousStatus;
     return;
   }
@@ -346,6 +383,7 @@ async function updateBookingStatus(e) {
     if (result.error) {
       message.textContent =
         "Booking confirmed, but code creation failed: " + result.error.message;
+
       await loadBookings();
       return;
     }
@@ -411,4 +449,5 @@ function escapeHTML(value) {
     '"': "&quot;",
     "'": "&#39;"
   })[char]);
-      }
+    }
+    
