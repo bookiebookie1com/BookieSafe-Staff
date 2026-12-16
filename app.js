@@ -5,8 +5,7 @@ const SUPABASE_URL = "https://wxpjsjbzblqggizzoyrg.supabase.co";
 const SUPABASE_KEY = "sb_publishable_kjBse2VPl-vn78kUKCa5UA_qafrFQ3g";
 
 // Replace this URL if your customer website has a different address.
-const CUSTOMER_WEBSITE_URL = "https://naija-stay-concierge.lovable.app";
-
+const CUSTOMER_WEBSITE_URL = "https://bookiesafe.name.ng";
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let allBookings = [];
