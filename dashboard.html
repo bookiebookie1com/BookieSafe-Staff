@@ -44,14 +44,17 @@
           <p>Total Bookings</p>
           <h2 id="totalBookings">0</h2>
         </div>
+
         <div class="stat-card">
           <p>Pending</p>
           <h2 id="pendingBookings">0</h2>
         </div>
+
         <div class="stat-card">
           <p>Confirmed</p>
           <h2 id="confirmedBookings">0</h2>
         </div>
+
         <div class="stat-card">
           <p>Service Charge Revenue</p>
           <h2 id="revenue">₦0</h2>
@@ -65,6 +68,7 @@
 
       <form id="bookingForm">
         <div class="form-grid">
+
           <div>
             <label>Customer Full Name</label>
             <input id="customerName" required>
@@ -81,8 +85,21 @@
           </div>
 
           <div>
+            <label>Full Hotel Address</label>
+            <input
+              id="hotelAddress"
+              placeholder="Enter complete hotel address"
+              required
+            >
+          </div>
+
+          <div>
             <label>Room Category</label>
-            <input id="roomCategory" placeholder="e.g. Standard, Deluxe, Executive" required>
+            <input
+              id="roomCategory"
+              placeholder="e.g. Standard, Deluxe, Executive"
+              required
+            >
           </div>
 
           <div>
@@ -104,11 +121,13 @@
             <label>Booking Service Charge</label>
             <input id="serviceCharge" value="₦3,000" disabled>
           </div>
+
         </div>
 
         <button type="submit" id="saveBookingButton" class="gold-button">
           Save Booking
         </button>
+
         <p id="formMessage" class="message"></p>
       </form>
     </section>
@@ -119,11 +138,17 @@
           <h2>Booking Records</h2>
           <p class="muted">Search and manage customer reservations.</p>
         </div>
-        <button id="refreshBookings" class="secondary-button">Refresh</button>
+
+        <button id="refreshBookings" class="secondary-button">
+          Refresh
+        </button>
       </div>
 
-      <input id="bookingSearch" class="search-input"
-        placeholder="Search customer, phone, hotel or confirmation code...">
+      <input
+        id="bookingSearch"
+        class="search-input"
+        placeholder="Search customer, phone, hotel or confirmation code..."
+      >
 
       <p id="bookingMessage" class="message"></p>
 
@@ -143,8 +168,11 @@
               <th>Confirmation Code</th>
             </tr>
           </thead>
+
           <tbody id="bookingTable">
-            <tr><td colspan="10">Loading bookings...</td></tr>
+            <tr>
+              <td colspan="10">Loading bookings...</td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -166,5 +194,5 @@
 
 <script type="module" src="app.js"></script>
 </body>
-      </html>
-        
+  </html>
+  
