@@ -4,9 +4,21 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 const SUPABASE_URL = "https://wxpjsjbzblqggizzoyrg.supabase.co";
 const SUPABASE_KEY = "sb_publishable_kjBse2VPl-vn78kUKCa5UA_qafrFQ3g";
 
+// Replace this URL if your customer website has a different address.
+const CUSTOMER_WEBSITE_URL = "https://naija-stay-concierge.lovable.app";
+
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
 let allBookings = [];
+
+// CANCELLATION REASONS
+const cancellationReasons = [
+  "No room available",
+  "Hotel unable to honour the reservation",
+  "Requested room category unavailable",
+  "Technical or booking error",
+  "Other"
+];
 
 // LOGIN
 const loginForm = document.getElementById("loginForm");
@@ -39,7 +51,11 @@ if (loginForm) {
         .eq("id", data.user.id)
         .single();
 
-      if (profileError || !profile || !["admin", "staff"].includes(profile.role)) {
+      if (
+        profileError ||
+        !profile ||
+        !["admin", "staff"].includes(profile.role)
+      ) {
         await supabase.auth.signOut();
         throw new Error("Your account does not have authorized staff access.");
       }
@@ -194,7 +210,8 @@ async function loadBookings() {
     .select("booking_id, confirmation_code");
 
   if (codeError) {
-    message.textContent = "Could not load confirmation codes: " + codeError.message;
+    message.textContent =
+      "Could not load confirmation codes: " + codeError.message;
     return;
   }
 
@@ -209,7 +226,8 @@ async function loadBookings() {
     confirmation_code: codeMap[booking.id] || ""
   }));
 
-  document.getElementById("totalBookings").textContent = allBookings.length;
+  document.getElementById("totalBookings").textContent =
+    allBookings.length;
 
   document.getElementById("pendingBookings").textContent =
     allBookings.filter(b => b.status === "pending").length;
@@ -241,14 +259,16 @@ function renderBookings() {
       b.hotel_name_manual,
       b.hotel_address_manual,
       b.room_category_manual,
-      b.confirmation_code
+      b.confirmation_code,
+      b.cancellation_reason
     ].join(" ").toLowerCase();
 
     return searchable.includes(search);
   });
 
   if (!rows.length) {
-    table.innerHTML = '<tr><td colspan="10">No matching bookings found.</td></tr>';
+    table.innerHTML =
+      '<tr><td colspan="10">No matching bookings found.</td></tr>';
     return;
   }
 
@@ -275,12 +295,22 @@ function renderBookings() {
       <td>
         ${
           b.confirmation_code
-            ? `<span class="code-value">${escapeHTML(b.confirmation_code)}</span>
-               <br>
-               <button class="copy-button" data-id="${escapeHTML(b.id)}">
-                 Copy message
+            ? `<span class="code-value">${escapeHTML(b.confirmation_code)}</span><br>`
+            : "No code<br>"
+        }
+
+        ${
+          b.status === "cancelled"
+            ? `<button class="copy-cancellation-button copy-button"
+                 data-id="${escapeHTML(b.id)}">
+                 Copy cancellation message
                </button>`
-            : "Not generated"
+            : b.confirmation_code
+              ? `<button class="copy-confirmation-button copy-button"
+                   data-id="${escapeHTML(b.id)}">
+                   Copy confirmation message
+                 </button>`
+              : "Not generated"
         }
       </td>
     </tr>
@@ -290,26 +320,42 @@ function renderBookings() {
     select.addEventListener("change", updateBookingStatus);
   });
 
-  table.querySelectorAll(".copy-button").forEach(button => {
+  table.querySelectorAll(".copy-confirmation-button").forEach(button => {
     button.addEventListener("click", async () => {
       const booking = allBookings.find(b => b.id === button.dataset.id);
-
       if (!booking) return;
 
-      const message = createCustomerMessage(booking);
-
-      try {
-        await navigator.clipboard.writeText(message);
-
-        document.getElementById("bookingMessage").textContent =
-          "Complete confirmation message copied. Paste it into WhatsApp.";
-
-      } catch {
-        document.getElementById("bookingMessage").textContent =
-          "Copy failed. Please copy the confirmation code manually.";
-      }
+      await copyMessage(
+        createCustomerMessage(booking),
+        "Confirmation message copied. Paste it into WhatsApp."
+      );
     });
   });
+
+  table.querySelectorAll(".copy-cancellation-button").forEach(button => {
+    button.addEventListener("click", async () => {
+      const booking = allBookings.find(b => b.id === button.dataset.id);
+      if (!booking) return;
+
+      await copyMessage(
+        createCancellationMessage(booking),
+        "Cancellation message copied. Paste it into WhatsApp."
+      );
+    });
+  });
+}
+
+// COPY MESSAGE
+async function copyMessage(message, successText) {
+  const statusMessage = document.getElementById("bookingMessage");
+
+  try {
+    await navigator.clipboard.writeText(message);
+    statusMessage.textContent = successText;
+  } catch {
+    statusMessage.textContent =
+      "Copy failed. Please try again using a secure HTTPS page.";
+  }
 }
 
 // CUSTOMER WHATSAPP CONFIRMATION MESSAGE
@@ -342,6 +388,82 @@ Please present your booking confirmation code at the hotel reception.
 Thank you for choosing Bookiesafe!`;
 }
 
+// CANCELLATION MESSAGE
+function createCancellationMessage(booking) {
+  return `Hello ${booking.customer_name},
+
+We sincerely apologise, but unfortunately, your reservation at ${booking.hotel_name_manual} cannot be fulfilled.
+
+REASON FOR CANCELLATION:
+${booking.cancellation_reason || "We are unable to fulfil this reservation."}
+
+We sincerely regret any inconvenience this may cause.
+
+GOOD NEWS!
+
+You can explore other hotels available on the Bookiesafe platform and choose another hotel that suits your needs.
+
+Visit our website:
+${CUSTOMER_WEBSITE_URL}
+
+Browse the available hotels and room categories, then submit a new booking request.
+
+Our team will be happy to assist you with your next reservation.
+
+Please do not proceed to the hotel using this cancelled booking.
+
+Thank you for choosing Bookiesafe. We appreciate your understanding and look forward to serving you again.
+
+Bookiesafe - Your Stay, Made Easier.`;
+}
+
+// ASK FOR CANCELLATION REASON
+function getCancellationReason() {
+  const options = cancellationReasons
+    .map((reason, index) => `${index + 1}. ${reason}`)
+    .join("\n");
+
+  const answer = prompt(
+    "Why is this booking being cancelled?\n\n" +
+    options +
+    "\n\nEnter the number of a reason, or type your own explanation:"
+  );
+
+  if (answer === null) return null;
+
+  const trimmed = answer.trim();
+
+  if (!trimmed) {
+    alert("Please enter a cancellation reason.");
+    return getCancellationReason();
+  }
+
+  const selectedNumber = Number(trimmed);
+
+  if (
+    Number.isInteger(selectedNumber) &&
+    selectedNumber >= 1 &&
+    selectedNumber <= cancellationReasons.length
+  ) {
+    const selectedReason = cancellationReasons[selectedNumber - 1];
+
+    if (selectedReason === "Other") {
+      const customReason = prompt("Please type the cancellation reason:");
+
+      if (!customReason || !customReason.trim()) {
+        alert("Please provide the cancellation reason.");
+        return getCancellationReason();
+      }
+
+      return customReason.trim();
+    }
+
+    return selectedReason;
+  }
+
+  return trimmed;
+}
+
 // UPDATE BOOKING STATUS
 async function updateBookingStatus(e) {
   const select = e.target;
@@ -353,21 +475,47 @@ async function updateBookingStatus(e) {
   if (!status || status === previousStatus) return;
 
   const booking = allBookings.find(b => b.id === id);
+
   if (!booking) return;
 
-  if (
-    status === "confirmed" &&
-    !confirm("Has the hotel confirmed this reservation?")
-  ) {
-    select.value = previousStatus;
-    return;
+  let cancellationReason = "";
+
+  if (status === "confirmed") {
+    if (!confirm("Has the hotel confirmed this reservation?")) {
+      select.value = previousStatus;
+      return;
+    }
+  }
+
+  if (status === "cancelled") {
+    cancellationReason = getCancellationReason();
+
+    if (!cancellationReason) {
+      select.value = previousStatus;
+      return;
+    }
+
+    if (!confirm(
+      "Are you sure you want to cancel this booking?\n\nReason: " +
+      cancellationReason
+    )) {
+      select.value = previousStatus;
+      return;
+    }
   }
 
   select.disabled = true;
+  message.textContent = "Updating booking...";
+
+  const updateData = { status };
+
+  if (status === "cancelled") {
+    updateData.cancellation_reason = cancellationReason;
+  }
 
   const { error } = await supabase
     .from("bookings")
-    .update({ status })
+    .update(updateData)
     .eq("id", id);
 
   if (error) {
@@ -382,16 +530,20 @@ async function updateBookingStatus(e) {
 
     if (result.error) {
       message.textContent =
-        "Booking confirmed, but code creation failed: " + result.error.message;
+        "Booking confirmed, but code creation failed: " +
+        result.error.message;
 
       await loadBookings();
       return;
     }
   }
 
-  message.textContent = status === "confirmed"
-    ? "Reservation confirmed and confirmation code generated."
-    : "Booking status updated.";
+  message.textContent =
+    status === "cancelled"
+      ? "Booking cancelled. You can now copy the cancellation message."
+      : status === "confirmed"
+        ? "Reservation confirmed and confirmation code generated."
+        : "Booking status updated.";
 
   await loadBookings();
 }
@@ -449,5 +601,5 @@ function escapeHTML(value) {
     '"': "&quot;",
     "'": "&#39;"
   })[char]);
-    }
-    
+  }
+  
